@@ -44,29 +44,36 @@ export default function Home() {
 
     setIsAnalyzing(true);
     
-    // TODO: Replace with actual API call
-    // Simulate API call to backend
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // TODO: Use actual response from backend
-    // Mock response for demonstration
-    const mockResponse = {
-      medicine: 'Amoxicillin',
-      dosage: '625 mg',
-      frequency: 'Three times daily',
-      rxnorm_valid: true,
-      dosage_valid: false,
-      llm_confidence: 90.0,
-      final_accuracy: 93.0
-    };
+    try {
+      const formData = new FormData();
+      formData.append('image', selectedImage);
+      formData.append('models', JSON.stringify(selectedModels));
 
-    setResult(mockResponse);
-    setIsAnalyzing(false);
-    
-    toast({
-      title: "Analysis complete",
-      description: "Prescription has been successfully analyzed"
-    });
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Analysis failed');
+      }
+
+      const data = await response.json();
+      setResult(data);
+      
+      toast({
+        title: "Analysis complete",
+        description: "Prescription has been successfully analyzed"
+      });
+    } catch (error) {
+      toast({
+        title: "Analysis failed",
+        description: "Failed to analyze prescription. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   return (

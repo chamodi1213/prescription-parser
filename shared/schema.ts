@@ -16,3 +16,25 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Prescription Analysis Types
+export const analysisResultSchema = z.object({
+  medicine: z.string(),
+  dosage: z.string(),
+  frequency: z.string(),
+  rxnorm_valid: z.boolean(),
+  dosage_valid: z.boolean(),
+  llm_confidence: z.number(),
+  final_accuracy: z.number(),
+});
+
+export type AnalysisResult = z.infer<typeof analysisResultSchema>;
+
+export const analyzeRequestSchema = z.object({
+  models: z.object({
+    llm: z.boolean(),
+    trocr: z.boolean(),
+  }),
+});
+
+export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
