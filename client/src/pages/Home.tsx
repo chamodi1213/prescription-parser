@@ -1,25 +1,25 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2, FileSearch } from 'lucide-react';
-import ImageUpload from '@/components/ImageUpload';
-import ModelSelector from '@/components/ModelSelector';
-import ResultsDisplay from '@/components/ResultsDisplay';
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, FileSearch } from "lucide-react";
+import ImageUpload from "@/components/ImageUpload";
+import ModelSelector from "@/components/ModelSelector";
+import ResultsDisplay from "@/components/ResultsDisplay";
 
 export default function Home() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedModels, setSelectedModels] = useState({
     llm: false,
-    trocr: false
+    trocr: false,
   });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<any>(null);
   const { toast } = useToast();
 
-  const handleModelChange = (model: 'llm' | 'trocr', checked: boolean) => {
-    setSelectedModels(prev => ({
+  const handleModelChange = (model: "llm" | "trocr", checked: boolean) => {
+    setSelectedModels((prev) => ({
       ...prev,
-      [model]: checked
+      [model]: checked,
     }));
   };
 
@@ -28,7 +28,7 @@ export default function Home() {
       toast({
         title: "No image selected",
         description: "Please upload a prescription image first",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -37,39 +37,57 @@ export default function Home() {
       toast({
         title: "No model selected",
         description: "Please select at least one analysis model",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
     setIsAnalyzing(true);
-    
+
     try {
       const formData = new FormData();
-      formData.append('image', selectedImage);
-      formData.append('models', JSON.stringify(selectedModels));
+      formData.append("image", selectedImage);
+      formData.append("models", JSON.stringify(selectedModels));
 
-      const response = await fetch('/api/analyze', {
-        method: 'POST',
-        body: formData,
-      });
+      let data: any = null;
 
-      if (!response.ok) {
-        throw new Error('Analysis failed');
+      if (selectedModels.llm) {
+        const response = await fetch(
+          "http://localhost:8000/identify_medicine",
+          {
+            method: "POST",
+            body: formData,
+          }
+        );
+        if (!response.ok) {
+          throw new Error("LLM analysis failed");
+        }
+        data = await response.json();
+      } else if (selectedModels.trocr) {
+        // Dummy endpoint for TROCR-only flow
+        const response = await fetch("http://localhost:8000/trocr", {
+          method: "POST",
+          body: formData,
+        });
+        if (!response.ok) {
+          throw new Error("TROCR analysis failed");
+        }
+        data = await response.json();
       }
 
-      const data = await response.json();
-      setResult(data);
-      
+      if (data) {
+        setResult(data);
+      }
+
       toast({
         title: "Analysis complete",
-        description: "Prescription has been successfully analyzed"
+        description: "Prescription has been successfully analyzed",
       });
     } catch (error) {
       toast({
         title: "Analysis failed",
         description: "Failed to analyze prescription. Please try again.",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setIsAnalyzing(false);
@@ -86,25 +104,27 @@ export default function Home() {
             </div>
             <div>
               <h1 className="text-2xl font-semibold">Prescription Analysis</h1>
-              <p className="text-sm text-muted-foreground">AI-powered medical prescription analyzer</p>
+              <p className="text-sm text-muted-foreground">
+                AI-powered medical prescription analyzer
+              </p>
             </div>
           </div>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-        <ImageUpload 
+        <ImageUpload
           onImageSelect={setSelectedImage}
           selectedImage={selectedImage}
         />
 
-        <ModelSelector 
+        <ModelSelector
           selectedModels={selectedModels}
           onModelChange={handleModelChange}
         />
 
         <div className="flex justify-center">
-          <Button 
+          <Button
             size="lg"
             onClick={handleAnalyze}
             disabled={isAnalyzing || !selectedImage}
